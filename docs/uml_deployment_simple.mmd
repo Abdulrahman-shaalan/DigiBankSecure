@@ -1,0 +1,9 @@
+flowchart TB
+    RES["Resident / Attacker<br/>(public)"]
+    GW["Security Gateway<br/>Auth + RBAC + Rate limit"]
+    BANK["Bank Service<br/>+ Encrypted storage"]
+    CITY["City Controller<br/>EV chargers, meters"]
+
+    RES -->|signed request| GW
+    GW -->|if authorized| BANK
+    GW -->|OT only, never resident| CITY

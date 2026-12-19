@@ -1,0 +1,56 @@
+classDiagram
+    direction TB
+
+    class SecurityGateway {
+        Singleton
+        +login()
+        +authorize()
+    }
+    class Command {
+        interface
+        +handle()
+    }
+    class AbstractSecureCommand {
+        Template Method
+        +handle()
+    }
+    class TransferCommand
+    class UnlockEvChargerCommand
+
+    class SecurityEventBus {
+        +publish()
+    }
+    class Observer {
+        interface
+    }
+    class IntrusionAlertObserver
+    class MetricsObserver
+
+    class CityControllerAdapter {
+        Adapter
+    }
+    class SandboxedCryptoAdapter {
+        Adapter
+    }
+
+    class BankService {
+        +transfer()
+    }
+    class AuditLog {
+        +verifyIntegrity()
+    }
+
+    Command <|.. AbstractSecureCommand
+    AbstractSecureCommand <|-- TransferCommand
+    AbstractSecureCommand <|-- UnlockEvChargerCommand
+    AbstractSecureCommand --> SecurityGateway
+    AbstractSecureCommand --> SecurityEventBus
+
+    Observer <|.. IntrusionAlertObserver
+    Observer <|.. MetricsObserver
+    SecurityEventBus --> Observer
+
+    SecurityGateway --> AuditLog
+    TransferCommand --> BankService
+    UnlockEvChargerCommand --> CityControllerAdapter
+    BankService --> SandboxedCryptoAdapter

@@ -1,0 +1,113 @@
+=== DigiBank cloud test: Sat Dec 19 02:14:19 UTC 2026 ===
+--- Java ---
+openjdk version "25.0.5.0.2" 2026-10-22 LTS
+OpenJDK Runtime Environment Microsoft-15804669 (build 25.0.5.0.2+1-LTS)
+OpenJDK 64-Bit Server VM Microsoft-15804669 (build 25.0.5.0.2+1-LTS, mixed mode, sharing)
+--- Compile ---
+COMPILE OK ON CLOUD
+--- Stage2Demo ---
+
+== 1) LEGITIMATE SIGNED TRANSFER (100 TRY ALICE01 -> BOB02) ==
+   ALICE01 balance = 900.00
+   BOB02   balance = 600.00
+
+== 2) REPLAY ATTACK (resend the exact same signed request) ==
+[ALERT] 2026-12-19T02:14:23.631401510Z REPLAY_DETECTED subject=resident_ali action=TRANSFER :: nonce reused/stale: b860931c030f07fc95249bb57a77a348
+   second submission rejected: Replay detected
+   ALICE01 still = 900.00 (no double spend)
+
+== 3) CONFUSED DEPUTY / PRIVILEGE ESCALATION (resident tries to unlock a charger) ==
+[ALERT] 2026-12-19T02:14:23.633581933Z AUTHORIZATION_DENIED subject=resident_ali action=UNLOCK_EV_CHARGER :: RESIDENT is not authorized for UNLOCK_EV_CHARGER
+   resident BLOCKED from city actuator: RESIDENT is not authorized for UNLOCK_EV_CHARGER
+
+== 4) AUTHORIZED OT OPERATOR UNLOCKS CHARGER ==
+   EV charger CHARGER01 unlocked
+
+== 5) FORGED SIGNATURE (tampered HMAC) ==
+[ALERT] 2026-12-19T02:14:23.637598384Z SIGNATURE_INVALID subject=resident_ali action=TRANSFER :: bad HMAC signature
+   forged request rejected: Invalid command signature
+
+== 6) INJECTION ATTEMPT (account code 'BOB02;DROP') ==
+[ALERT] 2026-12-19T02:14:23.638472607Z VALIDATION_FAILURE subject=resident_ali action=TRANSFER :: Invalid account code: BOB02;DROP
+   malicious input rejected: Invalid account code: BOB02;DROP
+
+== LIVE METRICS (Deliverable D2 source) ==
+   total ops served   : 2
+   intrusion alerts   : 4
+   avg TRANSFER latency: 4.154 ms (constraint <= 250 ms)
+   audit chain intact : true
+--- BenchmarkRunner ---
+=== LATENCY (end-to-end secure command, ms) ===
+samples=2000  p50=0.041  p95=0.330  p99=0.815  max=23.824  (constraint <= 250)
+
+=== DoS SURVIVABILITY (volumetric flood) ===
+flood total=36000 in 416 ms
+served (allowed) = 12 (0.0%)
+shed (rate-limited) = 35988 (100.0%)
+priority/emergency lane availability = 100.0% (200/200)
+audit chain intact = true
+--- DoS before/after ---
+DoS stress test: 4 bots flood for 3000 ms, 5 real residents pay 4 times per second.
+
+                                           BEFORE          AFTER
+attack requests sent                        13183         160000
+attack requests accepted                    13183             52
+attack requests rejected                     0.0%         100.0%
+accepted attack throughput (req/s)           4394             17
+resident requests sent                         60             60
+resident error rate                          0.0%           0.0%
+resident p50 latency (ms)                   0.533          0.038
+resident p95 latency (ms)                   5.405          5.749
+audit chain intact                           true           true
+--- Host ---
+Linux codespaces-ce69e6 6.8.0-1073-azure #82~22.04.1-Ubuntu SMP Tue Oct 27 22:13:07 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux
+2
+               total        used        free      shared  buff/cache   available
+Mem:           7.8Gi       1.9Gi       562Mi        64Mi       5.7Gi       5.9Gi
+--- Public IP ---
+20.61.126.210
+--- Listening ports ---
+State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                               
+LISTEN 0      4096       127.0.0.1:35027      0.0.0.0:*                                         
+LISTEN 0      128          0.0.0.0:2222       0.0.0.0:*                                         
+LISTEN 0      4096       127.0.0.1:44315      0.0.0.0:*                                         
+LISTEN 0      512        127.0.0.1:16636      0.0.0.0:*                                         
+LISTEN 0      512        127.0.0.1:16634      0.0.0.0:*                                         
+LISTEN 0      512        127.0.0.1:16635      0.0.0.0:*                                         
+LISTEN 0      4096       127.0.0.1:12563      0.0.0.0:*                                         
+LISTEN 0      4096       127.0.0.1:13005      0.0.0.0:*                                         
+LISTEN 0      4096   127.0.0.53%lo:53         0.0.0.0:*                                         
+LISTEN 0      511        127.0.0.1:38329      0.0.0.0:*    users:(("MainThread",pid=2040,fd=31))
+LISTEN 0      511        127.0.0.1:50750      0.0.0.0:*    users:(("MainThread",pid=2040,fd=30))
+LISTEN 0      511        127.0.0.1:38473      0.0.0.0:*    users:(("MainThread",pid=1993,fd=21))
+LISTEN 0      128          0.0.0.0:2000       0.0.0.0:*                                         
+LISTEN 0      128             [::]:2222          [::]:*                                         
+LISTEN 0      128             [::]:2000          [::]:*                                         
+LISTEN 0      512            [::1]:16634         [::]:*                                         
+LISTEN 0      512            [::1]:16635         [::]:*                                         
+LISTEN 0      512            [::1]:16636         [::]:*                                         
+--- Secret-like env vars (names only) ---
+GITHUB_TOKEN
+GITHUB_CODESPACE_TOKEN
+--- nmap localhost ---
+bash: nmap: command not found
+--- nmap localhost (retry) ---
+Starting Nmap 7.94SVN ( https://nmap.org ) at 2026-12-19 02:15 UTC
+Nmap scan report for localhost (127.0.0.1)
+Host is up (0.000065s latency).
+Other addresses for localhost (not scanned): ::1
+Not shown: 65523 closed tcp ports (conn-refused)
+PORT      STATE SERVICE VERSION
+2000/tcp  open  ssh     OpenSSH 8.9p1 Ubuntu 3ubuntu0.18 (Ubuntu Linux; protocol 2.0)
+2222/tcp  open  ssh     OpenSSH 9.6p1 Ubuntu 3ubuntu13.20 (Ubuntu Linux; protocol 2.0)
+12563/tcp open  unknown
+13005/tcp open  unknown
+16634/tcp open  unknown
+16635/tcp open  unknown
+16636/tcp open  unknown
+35027/tcp open  unknown
+38329/tcp open  unknown
+38473/tcp open  unknown
+44315/tcp open  unknown
+50750/tcp open  unknown
+(nmap service fingerprints removed for length)

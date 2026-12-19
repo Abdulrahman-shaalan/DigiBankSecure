@@ -1,0 +1,12 @@
+=== Fuzzing DigiBank (seed 416) ===
+
+--- Part A - storage (2000 records) ---
+  rejected on save (ok)     1968
+  round trip ok               32
+
+--- Part B - command pipeline (3000 requests) ---
+  accepted                    31
+  rejected cleanly (ok)     2969
+
+
+TOTAL BUGS FOUND: 0

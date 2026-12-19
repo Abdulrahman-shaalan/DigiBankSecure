@@ -1,0 +1,15 @@
+=== Fuzzing DigiBank (seed 416) ===
+
+--- Part A - storage (2000 records) ---
+  BUG                        462
+  round trip ok             1538
+  first BUG: load failed: Decrypt/load failed for name "?QcCvJ"
+
+--- Part B - command pipeline (3000 requests) ---
+  BUG                        485
+  accepted                    31
+  rejected cleanly (ok)     2484
+  first BUG: NullPointerException (params=null, nonce=set, issuedAt=set, signature=null)
+
+
+TOTAL BUGS FOUND: 947

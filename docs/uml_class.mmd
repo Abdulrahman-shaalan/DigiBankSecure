@@ -1,0 +1,145 @@
+classDiagram
+    direction LR
+
+    class SecurityGateway {
+        <<Singleton>>
+        -instance : SecurityGateway
+        -auth : AuthenticationService
+        -auditLog : AuditLog
+        -nonces : NonceRegistry
+        -rateLimiter : RateLimiter
+        +getInstance() SecurityGateway
+        +login(id, pwd) CapabilityToken
+        +authorize(token, cap)
+        +verifyClientSignature(token, canon, sig) boolean
+    }
+
+    class CapabilityToken {
+        -subject : String
+        -role : Role
+        -capabilities : Set~Capability~
+        -expiresAt : Instant
+        -sessionKey : byte[]
+        +holds(cap) boolean
+        +isExpired() boolean
+    }
+
+    class AuthenticationService {
+        +register(id, pwd, role) User
+        +authenticate(id, pwd) User
+    }
+    class AuditLog {
+        <<hash-chained>>
+        +append(subj, act, detail, outcome) Entry
+        +verifyIntegrity() boolean
+    }
+    class NonceRegistry {
+        +consume(nonce, time) boolean
+    }
+    class RateLimiter {
+        +allow(subject, critical) boolean
+    }
+    class CommandSigner {
+        +sign(key, canon) String
+        +verify(key, canon, sig) boolean
+    }
+    class InputValidator {
+        +accountCode(v) String
+        +amount(v) BigDecimal
+    }
+
+    class Command~R~ {
+        <<interface>>
+        +action() String
+        +handle(req) R
+    }
+    class AbstractSecureCommand~R~ {
+        <<Template Method>>
+        +handle(req)$ R
+        #requiredCapability()* Capability
+        #validate(req)*
+        #doExecute(req)* R
+    }
+    class TransferCommand
+    class UnlockEvChargerCommand
+    class CommandRequest {
+        +token : CapabilityToken
+        +params : Map
+        +nonce : String
+        +signature : String
+    }
+
+    class SecurityEventBus {
+        <<Subject>>
+        +subscribe(o)
+        +publish(event)
+    }
+    class SecurityObserver {
+        <<interface>>
+        +onEvent(event)
+    }
+    class IntrusionAlertObserver
+    class MetricsObserver
+    class FileExportObserver
+    class EmailNotifierObserver
+
+    class CityControllerPort {
+        <<interface>>
+        +unlockEvCharger(id) String
+    }
+    class CityControllerAdapter {
+        <<Adapter>>
+    }
+    class LegacyOtInterface {
+        +sendRawCommand(op, payload) int
+    }
+    class CryptoGatewayPort {
+        <<interface>>
+        +settle(asset, amt, addr) String
+    }
+    class SandboxedCryptoAdapter {
+        <<Adapter>>
+    }
+    class UntrustedCryptoGateway
+
+    class BankService {
+        +transfer(from, to, amt)
+        +deposit(acc, amt)
+    }
+    class Account
+    class EncryptedRepository {
+        <<AES-256-GCM>>
+        +save(record)
+        +loadAll() List
+    }
+
+    Command <|.. AbstractSecureCommand
+    AbstractSecureCommand <|-- TransferCommand
+    AbstractSecureCommand <|-- UnlockEvChargerCommand
+    AbstractSecureCommand ..> SecurityGateway : enforces via
+    AbstractSecureCommand ..> SecurityEventBus : publishes
+    AbstractSecureCommand ..> CommandRequest : consumes
+
+    SecurityGateway *-- AuthenticationService
+    SecurityGateway *-- AuditLog
+    SecurityGateway *-- NonceRegistry
+    SecurityGateway *-- RateLimiter
+    SecurityGateway ..> CommandSigner
+    SecurityGateway ..> CapabilityToken : mints
+    AbstractSecureCommand ..> InputValidator : validates
+
+    SecurityObserver <|.. IntrusionAlertObserver
+    SecurityObserver <|.. MetricsObserver
+    SecurityObserver <|.. FileExportObserver
+    SecurityObserver <|.. EmailNotifierObserver
+    SecurityEventBus o-- SecurityObserver
+
+    CityControllerPort <|.. CityControllerAdapter
+    CityControllerAdapter --> LegacyOtInterface : adapts
+    CryptoGatewayPort <|.. SandboxedCryptoAdapter
+    SandboxedCryptoAdapter --> UntrustedCryptoGateway : sandboxes
+
+    TransferCommand --> BankService
+    UnlockEvChargerCommand --> CityControllerPort
+    BankService *-- Account
+    BankService ..> EncryptedRepository

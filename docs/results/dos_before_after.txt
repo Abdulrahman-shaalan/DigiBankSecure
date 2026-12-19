@@ -1,0 +1,12 @@
+DoS stress test: 4 bots flood for 3000 ms, 5 real residents pay 4 times per second.
+
+                                           BEFORE          AFTER
+attack requests sent                        18654         160000
+attack requests accepted                    18654             44
+attack requests rejected                     0.0%         100.0%
+accepted attack throughput (req/s)           6218             15
+resident requests sent                         60             60
+resident error rate                          0.0%           0.0%
+resident p50 latency (ms)                   0.452          0.031
+resident p95 latency (ms)                   0.652          0.319
+audit chain intact                           true           true

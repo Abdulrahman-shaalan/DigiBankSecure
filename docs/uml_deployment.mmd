@@ -1,0 +1,44 @@
+flowchart TB
+    subgraph PUB["🌐 PUBLIC ZONE (high attack surface · untrusted)"]
+        RES["Resident<br/>Web / Mobile App"]
+        ATT["Attacker"]
+    end
+
+    subgraph DMZ["🛡️ SECURITY GATEWAY (DMZ · Zero-Trust choke point)"]
+        GW["SecurityGateway (Singleton)<br/>AuthN · RBAC/Capability · HMAC+Nonce<br/>RateLimiter · Hash-chained AuditLog"]
+    end
+
+    subgraph CORE["🏦 CORE BANKING ZONE (trusted · isolated)"]
+        BANK["BankService<br/>Accounts / Transfers"]
+        VAULT[("EncryptedRepository<br/>AES-256-GCM vault")]
+    end
+
+    subgraph OT["⚙️ OT / CITY ACTUATION ZONE (critical · life-safety)"]
+        CITY["CityControllerAdapter"]
+        HW["EV Chargers · Smart Meters<br/>Emergency Dispatch"]
+    end
+
+    subgraph CRYPTO["🔗 CRYPTO SANDBOX (untrusted 3rd-party, contained)"]
+        SBX["SandboxedCryptoAdapter"]
+        EXT["UntrustedCryptoGateway"]
+    end
+
+    RES -->|"signed command<br/>(HMAC + nonce)"| GW
+    ATT -.->|"replay / injection<br/>flood / priv-esc"| GW
+    GW ==>|"authorized & verified only"| BANK
+    BANK --> VAULT
+    GW ==>|"OT capability only<br/>(never RESIDENT)"| CITY
+    CITY --> HW
+    GW ==>|"validated settle"| SBX
+    SBX -->|"sandboxed call"| EXT
+
+    classDef pub fill:#3a1d1d,stroke:#F87171,color:#ffe;
+    classDef dmz fill:#14302c,stroke:#2DD4BF,color:#eff;
+    classDef core fill:#1B2435,stroke:#60A5FA,color:#eef;
+    classDef ot fill:#2d2a14,stroke:#FBBF24,color:#ffe;
+    classDef cry fill:#2a1d3a,stroke:#C084FC,color:#fef;
+    class PUB,RES,ATT pub;
+    class DMZ,GW dmz;
+    class CORE,BANK,VAULT core;
+    class OT,CITY,HW ot;
+    class CRYPTO,SBX,EXT cry;

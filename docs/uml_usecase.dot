@@ -1,0 +1,65 @@
+digraph UseCase {
+  rankdir=LR;
+  bgcolor="#0F1420";
+  fontname="Sans"; fontcolor="#E5E9F0";
+  labelloc="t"; label="DigiBank — Use Case Diagram (CENG 416 Term Project)";
+  node [fontname="Sans"];
+  edge [color="#8C98AD", fontcolor="#C8D0DE", fontname="Sans", fontsize=10];
+
+  // actors (left)
+  node [shape=box, style="rounded,filled", fillcolor="#1B2435", color="#2DD4BF", fontcolor="#E5E9F0"];
+  Resident; Operator [label="OT Operator"]; Emergency [label="Emergency\nService"]; Admin;
+
+  // malicious actor (right)
+  node [color="#F87171", fillcolor="#3a1d1d"];
+  Attacker;
+
+  // system boundary with use cases (ovals)
+  subgraph cluster_sys {
+    label="DigiBank Secure Platform";
+    style="rounded"; color="#2DD4BF"; fontcolor="#2DD4BF";
+    node [shape=ellipse, style=filled, fillcolor="#14302c", color="#2DD4BF", fontcolor="#E5E9F0"];
+    UC_login   [label="Authenticate\n(PBKDF2)"];
+    UC_view    [label="View Own\nAccount"];
+    UC_transfer[label="Transfer\nFunds"];
+    UC_pay     [label="Pay Utility"];
+    UC_unlock  [label="Unlock\nEV Charger"];
+    UC_throttle[label="Throttle\nSmart Meter"];
+    UC_override[label="Emergency\nOverride"];
+    UC_audit   [label="Read Audit\nTrail"];
+    UC_manage  [label="Manage\nCustomers"];
+
+    node [shape=ellipse, fillcolor="#2a2320", color="#FBBF24", fontcolor="#FBBF24"];
+    UC_sign    [label="«include»\nVerify HMAC\n+ Nonce"];
+    UC_authz   [label="«include»\nRBAC /\nCapability check"];
+    UC_rate    [label="«include»\nRate Limit"];
+    UC_log     [label="«include»\nAudit Log"];
+  }
+
+  // attacker goals (blocked)
+  node [shape=ellipse, style=filled, fillcolor="#3a1d1d", color="#F87171", fontcolor="#F87171"];
+  AT_replay [label="Replay\nCommand"];
+  AT_inject [label="Inject\nPayload"];
+  AT_priv   [label="Escalate\nPrivilege"];
+  AT_dos    [label="DoS Flood"];
+
+  // actor -> use case
+  Resident -> UC_login; Resident -> UC_view; Resident -> UC_transfer; Resident -> UC_pay;
+  Operator -> UC_login; Operator -> UC_unlock; Operator -> UC_throttle;
+  Emergency -> UC_login; Emergency -> UC_override;
+  Admin -> UC_login; Admin -> UC_audit; Admin -> UC_manage;
+
+  // include relationships (every state-changing UC passes the pipeline)
+  edge [style=dashed, color="#FBBF24", fontcolor="#FBBF24"];
+  UC_transfer -> UC_sign; UC_transfer -> UC_authz; UC_transfer -> UC_rate; UC_transfer -> UC_log;
+  UC_unlock  -> UC_authz; UC_unlock  -> UC_sign;
+  UC_override -> UC_rate [label="priority lane"];
+
+  // attacker attempts -> mitigations (blocked)
+  edge [style=solid, color="#F87171", fontcolor="#F87171"];
+  Attacker -> AT_replay; Attacker -> AT_inject; Attacker -> AT_priv; Attacker -> AT_dos;
+  AT_replay -> UC_sign  [label="blocked by", style=dotted];
+  AT_inject -> UC_authz [label="blocked by input validation", style=dotted];
+  AT_priv   -> UC_authz [label="blocked by", style=dotted];
+  AT_dos    -> UC_rate  [label="blocked by", style=dotted];
+}
